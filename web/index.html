@@ -6,124 +6,304 @@
     <title>Flappy NEAT Lab</title>
     <meta
       name="description"
-      content="Watch a neuro-evolved Flappy Bird agent play, then evolve your own population in the browser."
+      content="Watch an entire flock of neuro-evolved Flappy Bird agents learn across generations live in your browser."
     />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
-    <header class="masthead">
-      <div>
-        <p class="eyebrow">NEAT · neuroevolution · pygame port</p>
-        <h1>Flappy NEAT Lab</h1>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>Flappy NEAT Lab</h1>
+          <p class="subtitle">Live browser neuroevolution</p>
+        </div>
+        <span class="live-pill is-running" id="livePill">
+          <i class="pulse-dot" aria-hidden="true"></i>
+          <span id="livePillText">EVOLVING · GEN 0</span>
+        </span>
       </div>
-      <p class="lede">
-        A trained genome from <code>flapper.dat</code> plays the game, and you can
-        evolve a fresh population right here in the browser.
-      </p>
+
+      <div class="seg mode-seg" id="modeControl" role="tablist" aria-label="Simulation mode">
+        <button class="seg-btn is-active" data-mode="train" role="tab" aria-selected="true">
+          Train Flock
+        </button>
+        <button class="seg-btn" data-mode="play" role="tab" aria-selected="false">
+          Saved Model
+        </button>
+      </div>
     </header>
 
-    <main class="layout">
-      <section class="stage">
+    <main class="workspace">
+      <section class="stage-col">
         <div class="stage-frame">
-          <canvas id="game" width="551" height="720" aria-label="Flappy Bird game"></canvas>
-          <span class="badge" id="badge">Saved model</span>
+          <canvas id="game" width="551" height="720" aria-label="Flappy Bird simulation"></canvas>
+
+          <div class="stage-hud" aria-live="polite">
+            <div class="hud-group">
+              <div class="hud-chip" id="hudGenChip">
+                <span>GEN</span>
+                <b id="hud-gen">0</b>
+              </div>
+              <div class="hud-chip">
+                <span>PIPES</span>
+                <b id="hud-score">0</b>
+              </div>
+            </div>
+
+            <div class="hud-chip hud-alive-wrap" id="hudAliveWrap">
+              <div class="hud-alive-top">
+                <span>ALIVE</span>
+                <b id="hud-alive">60 / 60</b>
+              </div>
+              <div class="alive-bar">
+                <span id="hud-alive-bar" style="width: 100%"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-toast" id="stageToast" aria-hidden="true"></div>
         </div>
-        <div class="stage-footer">
-          <span id="status">Loading model…</span>
-          <span class="dot" aria-hidden="true"></span>
-          <span id="fpsLabel">60 fps</span>
+
+        <div class="stage-toolbar">
+          <div class="toolbar-row">
+            <div class="transport" id="trainTransport">
+              <button class="btn primary" id="toggleRunBtn" title="Space">Pause</button>
+              <button class="btn" id="skipGenBtn" title="Skip to next generation (N)">Next Gen</button>
+              <button class="btn ghost" id="resetBtn" title="Reset population">Reset</button>
+            </div>
+
+            <div class="transport" id="playTransport" hidden>
+              <button class="btn primary" id="playPauseBtn" title="Space">Pause</button>
+              <button class="btn" id="replayBtn">Restart</button>
+            </div>
+
+            <div class="seg speed-seg" id="speedControl" role="group" aria-label="Simulation speed">
+              <button class="seg-btn" data-speed="1">1×</button>
+              <button class="seg-btn is-active" data-speed="2">2×</button>
+              <button class="seg-btn" data-speed="5">5×</button>
+              <button class="seg-btn" data-speed="20">20×</button>
+              <button class="seg-btn" data-speed="max">MAX</button>
+            </div>
+          </div>
+
+          <div class="toolbar-row secondary">
+            <div class="toolbar-pills">
+              <button class="pill-toggle is-active" id="sensorsBtn" aria-pressed="true" title="Toggle sensor rays (S)">
+                <span class="dot"></span>Sensors
+              </button>
+
+              <div class="seg compact-seg" id="flockViewControl" role="group" aria-label="Flock visibility">
+                <button class="seg-btn is-active" data-view="all">All</button>
+                <button class="seg-btn" data-view="top15">Top 15</button>
+                <button class="seg-btn" data-view="leader">Leader</button>
+              </div>
+
+              <div class="seg compact-seg" id="playSourceControl" role="group" aria-label="Model source" hidden>
+                <button class="seg-btn is-active" data-source="saved">flapper.dat</button>
+                <button class="seg-btn" data-source="champion" id="playChampionTab" disabled>Best Evolved</button>
+              </div>
+            </div>
+
+            <span class="perf-label" id="perfLabel">60 fps</span>
+          </div>
         </div>
       </section>
 
-      <aside class="panel">
-        <div class="tabs" role="tablist">
-          <button class="tab is-active" data-mode="play" role="tab" aria-selected="true">Play model</button>
-          <button class="tab" data-mode="train" role="tab" aria-selected="false">Train</button>
-        </div>
-
-        <section id="playPanel" class="control-group">
-          <label class="check">
-            <input type="checkbox" id="sensors" />
-            <span>Show sensor rays</span>
-          </label>
-          <div class="row">
-            <button class="btn primary" id="replayBtn">Replay</button>
-            <button class="btn" id="playChampionBtn" disabled>Play champion</button>
+      <aside class="dashboard-col">
+        <section class="card card-analytics">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span>Generation</span>
+              <b id="s-gen">0</b>
+            </div>
+            <div class="kpi">
+              <span>Alive</span>
+              <b id="s-alive">60/60</b>
+            </div>
+            <div class="kpi">
+              <span>Best Pipes</span>
+              <div class="kpi-val-row">
+                <b id="s-best">0</b>
+                <small id="s-champion">Rec 0</small>
+              </div>
+            </div>
+            <div class="kpi">
+              <span>Pop Avg</span>
+              <b id="s-avg">0.0</b>
+            </div>
           </div>
-          <p class="hint">
-            The saved network sees three numbers: bird height, distance to the top
-            pipe's lower edge, and distance to the bottom pipe's upper edge.
-          </p>
+
+          <div class="card-head">
+            <div class="chart-title-wrap">
+              <h2>Live Progress</h2>
+              <span class="legend">
+                <i class="best"></i>Best
+                <i class="avg"></i>Avg
+                <i class="rec"></i>Record
+              </span>
+            </div>
+            <div class="seg compact-seg" id="chartMetricControl" role="group" aria-label="Chart metric">
+              <button class="seg-btn is-active" data-metric="pipes">Pipes</button>
+              <button class="seg-btn" data-metric="fitness">Fitness</button>
+            </div>
+          </div>
+
+          <canvas id="chart" class="chart-canvas" aria-label="Live training progress chart"></canvas>
         </section>
 
-        <section id="trainPanel" class="control-group" hidden>
-          <div class="slider-grid">
-            <label class="slider">
-              <span>Population <b id="v-popSize">120</b></span>
-              <input type="range" id="popSize" min="20" max="300" step="10" value="120" />
-            </label>
-            <label class="slider">
-              <span>Weight mutation <b id="v-weightMutateRate">0.80</b></span>
-              <input type="range" id="weightMutateRate" min="0" max="1" step="0.05" value="0.8" />
-            </label>
-            <label class="slider">
-              <span>Add connection <b id="v-addConnectionRate">0.12</b></span>
-              <input type="range" id="addConnectionRate" min="0" max="0.5" step="0.01" value="0.12" />
-            </label>
-            <label class="slider">
-              <span>Add node <b id="v-addNodeRate">0.05</b></span>
-              <input type="range" id="addNodeRate" min="0" max="0.3" step="0.01" value="0.05" />
-            </label>
-            <label class="slider">
-              <span>Gravity <b id="v-gravity">0.50</b></span>
-              <input type="range" id="gravity" min="0.2" max="1" step="0.05" value="0.5" />
-            </label>
-            <label class="slider">
-              <span>Pipe gap <b id="v-gap">130</b></span>
-              <input type="range" id="gap" min="90" max="220" step="5" value="130" />
-            </label>
-            <label class="slider">
-              <span>Evaluation runs <b id="v-episodes">2</b></span>
-              <input type="range" id="episodes" min="1" max="3" step="1" value="2" />
-            </label>
-            <label class="slider">
-              <span>Score cap <b id="v-maxScore">50</b></span>
-              <input type="range" id="maxScore" min="10" max="200" step="10" value="50" />
-            </label>
+        <section class="card card-brain">
+          <div class="card-head">
+            <div class="brain-title-wrap">
+              <h2 id="brainTitle">Leader Brain</h2>
+              <span class="topo-badge" id="s-topo">0 hidden · 3 conns</span>
+            </div>
+            <span class="flap-badge" id="flapBadge">GLIDE</span>
           </div>
-          <label class="check">
-            <input type="checkbox" id="seedModel" checked />
-            <span>Continue from saved model</span>
-          </label>
-          <div class="row">
-            <button class="btn primary" id="startBtn">Start training</button>
-            <button class="btn" id="stopBtn" disabled>Stop</button>
-            <button class="btn ghost" id="resetBtn">Reset</button>
-          </div>
+          <canvas id="netCanvas" class="net-canvas" aria-label="Live neural network topology"></canvas>
         </section>
 
-        <section class="stats">
-          <div><span>Generation</span><b id="s-gen">–</b></div>
-          <div><span>Champion pipes</span><b id="s-champion">–</b></div>
-          <div><span>Best this gen</span><b id="s-best">–</b></div>
-          <div><span>Population avg</span><b id="s-avg">–</b></div>
-          <div><span>Nodes</span><b id="s-nodes">–</b></div>
-          <div><span>Connections</span><b id="s-conns">–</b></div>
-        </section>
+        <section class="card card-controls">
+          <div id="trainPanel" class="controls-stack">
+            <div class="control-block">
+              <div class="block-label">
+                <span>Preset</span>
+                <span class="hint-inline">Quick training setups</span>
+              </div>
+              <div class="seg preset-seg" id="presetControl" role="group" aria-label="Training presets">
+                <button class="seg-btn is-active" data-preset="classic">Classic</button>
+                <button class="seg-btn" data-preset="fast">Fast</button>
+                <button class="seg-btn" data-preset="hard">Hard</button>
+                <button class="seg-btn" data-preset="finetune">Fine-Tune</button>
+              </div>
+            </div>
 
-        <section class="chart-wrap">
-          <div class="chart-head">
-            <span>Pipes cleared per generation</span>
-            <span class="chart-legend"><i class="best"></i>best <i class="avg"></i>avg</span>
+            <div class="dual-row">
+              <div class="control-block">
+                <div class="block-label"><span>Start From</span></div>
+                <div class="seg" id="seedControl" role="group" aria-label="Initial population">
+                  <button class="seg-btn is-active" data-seed="scratch">Scratch</button>
+                  <button class="seg-btn" data-seed="saved">Saved Model</button>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <div class="block-label"><span>Gen Pipe Cap</span></div>
+                <div class="seg" id="maxScoreControl" role="group" aria-label="Generation score cap">
+                  <button class="seg-btn" data-cap="25">25</button>
+                  <button class="seg-btn is-active" data-cap="50">50</button>
+                  <button class="seg-btn" data-cap="100">100</button>
+                  <button class="seg-btn" data-cap="Infinity">∞</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="block-label">
+                <span>Flock Size</span>
+                <span class="hint-inline">Individuals per generation</span>
+              </div>
+              <div class="seg" id="popSizeControl" role="group" aria-label="Population size">
+                <button class="seg-btn" data-pop="30">30</button>
+                <button class="seg-btn is-active" data-pop="60">60</button>
+                <button class="seg-btn" data-pop="100">100</button>
+                <button class="seg-btn" data-pop="150">150</button>
+              </div>
+            </div>
+
+            <div class="range-group">
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="gap">Pipe Gap</label>
+                  <output id="v-gap" class="val-badge">130 px</output>
+                </div>
+                <input type="range" id="gap" min="95" max="190" step="5" value="130" />
+                <div class="range-scale"><span>Tight</span><span>Wide</span></div>
+              </div>
+
+              <div class="range-field">
+                <div class="range-head">
+                  <label for="gravity">Gravity</label>
+                  <output id="v-gravity" class="val-badge">0.50</output>
+                </div>
+                <input type="range" id="gravity" min="0.30" max="0.80" step="0.05" value="0.50" />
+                <div class="range-scale"><span>Floaty</span><span>Heavy</span></div>
+              </div>
+            </div>
+
+            <details class="accordion" id="neatAccordion">
+              <summary>
+                <span>Mutation &amp; NEAT Tuning</span>
+                <span class="accordion-meta" id="neatSummary">80% · 12% · 5%</span>
+              </summary>
+
+              <div class="accordion-body">
+                <div class="range-field">
+                  <div class="range-head">
+                    <label for="weightMutateRate">Weight Mutation</label>
+                    <output id="v-weightMutateRate" class="val-badge">80%</output>
+                  </div>
+                  <input type="range" id="weightMutateRate" min="0" max="100" step="5" value="80" />
+                  <p class="field-help">Chance to perturb each connection weight</p>
+                </div>
+
+                <div class="range-field">
+                  <div class="range-head">
+                    <label for="addConnectionRate">Add Connection</label>
+                    <output id="v-addConnectionRate" class="val-badge">12%</output>
+                  </div>
+                  <input type="range" id="addConnectionRate" min="0" max="40" step="1" value="12" />
+                  <p class="field-help">Chance to wire a new link between nodes</p>
+                </div>
+
+                <div class="range-field">
+                  <div class="range-head">
+                    <label for="addNodeRate">Add Node</label>
+                    <output id="v-addNodeRate" class="val-badge">5%</output>
+                  </div>
+                  <input type="range" id="addNodeRate" min="0" max="25" step="1" value="5" />
+                  <p class="field-help">Chance to split an active link with a hidden neuron</p>
+                </div>
+
+                <div class="range-field">
+                  <div class="range-head">
+                    <label for="elitism">Elitism</label>
+                    <output id="v-elitism" class="val-badge">10%</output>
+                  </div>
+                  <input type="range" id="elitism" min="5" max="30" step="5" value="10" />
+                  <p class="field-help">Top performers kept intact in the next generation</p>
+                </div>
+              </div>
+            </details>
+
+            <p class="controls-note">
+              Physics applies live · Space pause · 1–5 speed · N next gen · S sensors
+            </p>
           </div>
-          <canvas id="chart" width="380" height="170"></canvas>
-        </section>
 
-        <p class="footnote">
-          Neuroevolution is not gradient descent: a population of networks is
-          scored, the fittest breed, and mutations add nodes and connections over
-          time. All of it runs locally in this tab.
-        </p>
+          <div id="playPanel" class="controls-stack" hidden>
+            <div class="model-summary">
+              <div class="model-summary-row">
+                <span>Active Genome</span>
+                <b id="playModelName">flapper.dat</b>
+              </div>
+              <div class="model-summary-row">
+                <span>Topology</span>
+                <b id="playModelTopo">–</b>
+              </div>
+              <div class="model-summary-row">
+                <span>Recorded Best</span>
+                <b id="playModelScore">–</b>
+              </div>
+            </div>
+            <p class="field-help">
+              Each frame the network receives three numbers: the bird's vertical position
+              (<code>Bird Y</code>) and Euclidean distances to the upper and lower corners of the
+              next pipe gap. Output above <code>0.50</code> triggers a flap.
+            </p>
+            <button class="btn primary" id="fineTuneBtn">Fine-tune this model in Trainer</button>
+          </div>
+        </section>
       </aside>
     </main>
 

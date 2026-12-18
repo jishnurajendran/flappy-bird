@@ -61,9 +61,8 @@ export class Renderer {
     for (let x = start; x < GAME.width; x += w) ctx.drawImage(img, x, y);
   }
 
-  draw(sim, options = {}) {
+  drawWorld(sim) {
     const { ctx } = this;
-    const { showSensors = false } = options;
     ctx.clearRect(0, 0, GAME.width, GAME.height);
     ctx.drawImage(this.images.background, 0, 0);
     this.drawStars();
@@ -75,35 +74,152 @@ export class Renderer {
     const scroll = sim.frames * (sim.scrollSpeed ?? GAME.scrollSpeed);
     this.drawScrolled(this.images.ground, GAME.groundY, scroll);
     this.drawScrolled(this.images.skyline, 0, scroll);
+  }
 
-    if (showSensors && sim.pipes.length >= 2) {
-      const i = sim.targetPipeIndex();
-      const top = sim.pipes[i];
-      const bottom = sim.pipes[i + 1];
-      ctx.strokeStyle = "rgba(255,80,120,0.85)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(sim.bird.x, sim.bird.y);
-      ctx.lineTo(top.x + GAME.pipeWidth, top.y + GAME.pipeImageHeight);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(80,200,255,0.85)";
-      ctx.beginPath();
-      ctx.moveTo(sim.bird.x, sim.bird.y);
-      ctx.lineTo(bottom.x + GAME.pipeWidth, bottom.y);
-      ctx.stroke();
-    }
+  drawSensors(bird, pipes, targetIndex) {
+    if (!bird || pipes.length < 2) return;
+    const { ctx } = this;
+    const top = pipes[targetIndex];
+    const bottom = pipes[targetIndex + 1];
+    if (!top || !bottom) return;
 
-    const birdImg = this.images.bird[Math.floor(sim.bird.imageIndex / 10) % 3];
+    const topX = top.x + GAME.pipeWidth;
+    const topY = top.y + GAME.pipeImageHeight;
+    const botX = bottom.x + GAME.pipeWidth;
+    const botY = bottom.y;
+
     ctx.save();
-    ctx.translate(sim.bird.x, sim.bird.y);
-    ctx.rotate((sim.bird.vel * 7 * Math.PI) / 180);
+    // Subtle gap highlight line
+    ctx.strokeStyle = "rgba(74, 222, 128, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.lineTo(botX, botY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Top sensor ray
+    ctx.strokeStyle = "rgba(251, 113, 133, 0.9)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bird.x, bird.y);
+    ctx.lineTo(topX, topY);
+    ctx.stroke();
+
+    // Bottom sensor ray
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(bird.x, bird.y);
+    ctx.lineTo(botX, botY);
+    ctx.stroke();
+
+    // Target corner dots
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath();
+    ctx.arc(topX, topY, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(botX, botY, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawBirdSprite(bird, alpha = 1) {
+    const { ctx } = this;
+    const birdImg = this.images.bird[Math.floor(bird.imageIndex / 10) % 3];
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate((bird.vel * 7 * Math.PI) / 180);
     ctx.drawImage(birdImg, -birdImg.width / 2, -birdImg.height / 2);
     ctx.restore();
+  }
 
-    ctx.font = "bold 24px ui-monospace, monospace";
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.fillText(`Score ${sim.score}`, 22, 34);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(`Score ${sim.score}`, 20, 32);
+  draw(sim, options = {}) {
+    const { ctx } = this;
+    const { showSensors = false, showCanvasScore = true } = options;
+    this.drawWorld(sim);
+
+    if (showSensors && sim.pipes.length >= 2) {
+      this.drawSensors(sim.bird, sim.pipes, sim.targetPipeIndex());
+    }
+
+    this.drawBirdSprite(sim.bird, 1);
+
+    if (showCanvasScore) {
+      ctx.font = "bold 24px ui-monospace, monospace";
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.fillText(`Score ${sim.score}`, 22, 34);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(`Score ${sim.score}`, 20, 32);
+    }
+  }
+
+  drawPopulation(popSim, options = {}) {
+    const { ctx } = this;
+    const { showSensors = false, flockView = "all" } = options;
+    this.drawWorld(popSim);
+
+    // Subtle crash rings for recently eliminated birds
+    for (const d of popSim.recentDeaths) {
+      const alpha = (1 - d.age / 18) * 0.55;
+      const radius = 8 + d.age * 1.3;
+      ctx.save();
+      ctx.strokeStyle = d.isElite
+        ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
+        : `rgba(251, 113, 133, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const aliveBirds = popSim.birds.filter((b) => b.alive);
+    const leader = popSim.leader && popSim.leader.alive ? popSim.leader : null;
+
+    let others = aliveBirds.filter((b) => b !== leader);
+    if (flockView === "leader") {
+      others = [];
+    } else if (flockView === "top15") {
+      others = others.slice(0, 14);
+    }
+
+    const totalVisible = others.length + (leader ? 1 : 0);
+    const baseAlpha = totalVisible > 45 ? 0.34 : totalVisible > 15 ? 0.52 : 0.78;
+
+    for (const bird of others) {
+      const alpha = bird.isElite ? Math.min(0.85, baseAlpha + 0.22) : baseAlpha;
+      this.drawBirdSprite(bird, alpha);
+      if (bird.isElite) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.65)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(bird.x, bird.y, 20, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (showSensors && leader && popSim.pipes.length >= 2) {
+      this.drawSensors(leader, popSim.pipes, popSim.targetPipeIndex());
+    }
+
+    if (leader) {
+      ctx.save();
+      ctx.shadowColor = "rgba(74, 222, 128, 0.65)";
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.92)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(leader.x, leader.y, 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      this.drawBirdSprite(leader, 1);
+    }
   }
 }

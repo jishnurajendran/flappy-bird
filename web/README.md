@@ -16,13 +16,14 @@ generations fast enough for a browser demo.
 
 | Path | Purpose |
 | --- | --- |
-| `js/sim.js` | Pure game physics, mirroring `aiver.py` |
-| `js/network.js` | Feed-forward runtime for exported/genome networks |
+| `js/sim.js` | Pure single & multi-bird game physics (`FlappySim`, `FlappyPopulationSim`) |
+| `js/network.js` | Feed-forward runtime with activation tracing |
 | `js/genome.js` | Genome, mutation, crossover, model import/export |
 | `js/population.js` | Selection and generational evolution |
-| `js/trainer-worker.js` | Headless evaluation loop |
-| `js/renderer.js` | Canvas drawing |
-| `js/main.js` | UI wiring and fixed-timestep loop |
+| `js/renderer.js` | Multi-bird canvas drawing & leader sensor rays |
+| `js/chart.js` | HiDPI interactive live training progress chart |
+| `js/netviz.js` | Live neural network topology & activation visualizer |
+| `js/main.js` | UI wiring, presets, and fixed-timestep live evolution loop |
 | `model.json` | Exported `flapper.dat` genome |
 
 ## Run locally

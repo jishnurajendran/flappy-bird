@@ -83,4 +83,21 @@ export class Network {
     }
     return this.outputIds.map((id) => values.get(id));
   }
+
+  activateWithTrace(inputs) {
+    const values = new Map();
+    this.inputIds.forEach((id, i) => values.set(id, inputs[i] ?? 0));
+    for (const id of this.order) {
+      const node = this.nodes.get(id);
+      const parts = [];
+      for (const c of this.incoming.get(id)) {
+        if (values.has(c.from)) parts.push(values.get(c.from) * c.weight);
+      }
+      values.set(id, activateNode(node, aggregate(node, parts)));
+    }
+    return {
+      outputs: this.outputIds.map((id) => values.get(id)),
+      values,
+    };
+  }
 }
