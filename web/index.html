@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flappy NEAT Lab</title>
+    <meta
+      name="description"
+      content="Watch a neuro-evolved Flappy Bird agent play, then evolve your own population in the browser."
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">NEAT · neuroevolution · pygame port</p>
+        <h1>Flappy NEAT Lab</h1>
+      </div>
+      <p class="lede">
+        A trained genome from <code>flapper.dat</code> plays the game, and you can
+        evolve a fresh population right here in the browser.
+      </p>
+    </header>
+
+    <main class="layout">
+      <section class="stage">
+        <div class="stage-frame">
+          <canvas id="game" width="551" height="720" aria-label="Flappy Bird game"></canvas>
+          <span class="badge" id="badge">Saved model</span>
+        </div>
+        <div class="stage-footer">
+          <span id="status">Loading model…</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span id="fpsLabel">60 fps</span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="tabs" role="tablist">
+          <button class="tab is-active" data-mode="play" role="tab" aria-selected="true">Play model</button>
+          <button class="tab" data-mode="train" role="tab" aria-selected="false">Train</button>
+        </div>
+
+        <section id="playPanel" class="control-group">
+          <label class="check">
+            <input type="checkbox" id="sensors" />
+            <span>Show sensor rays</span>
+          </label>
+          <div class="row">
+            <button class="btn primary" id="replayBtn">Replay</button>
+            <button class="btn" id="playChampionBtn" disabled>Play champion</button>
+          </div>
+          <p class="hint">
+            The saved network sees three numbers: bird height, distance to the top
+            pipe's lower edge, and distance to the bottom pipe's upper edge.
+          </p>
+        </section>
+
+        <section id="trainPanel" class="control-group" hidden>
+          <div class="slider-grid">
+            <label class="slider">
+              <span>Population <b id="v-popSize">120</b></span>
+              <input type="range" id="popSize" min="20" max="300" step="10" value="120" />
+            </label>
+            <label class="slider">
+              <span>Weight mutation <b id="v-weightMutateRate">0.80</b></span>
+              <input type="range" id="weightMutateRate" min="0" max="1" step="0.05" value="0.8" />
+            </label>
+            <label class="slider">
+              <span>Add connection <b id="v-addConnectionRate">0.12</b></span>
+              <input type="range" id="addConnectionRate" min="0" max="0.5" step="0.01" value="0.12" />
+            </label>
+            <label class="slider">
+              <span>Add node <b id="v-addNodeRate">0.05</b></span>
+              <input type="range" id="addNodeRate" min="0" max="0.3" step="0.01" value="0.05" />
+            </label>
+            <label class="slider">
+              <span>Gravity <b id="v-gravity">0.50</b></span>
+              <input type="range" id="gravity" min="0.2" max="1" step="0.05" value="0.5" />
+            </label>
+            <label class="slider">
+              <span>Pipe gap <b id="v-gap">130</b></span>
+              <input type="range" id="gap" min="90" max="220" step="5" value="130" />
+            </label>
+            <label class="slider">
+              <span>Evaluation runs <b id="v-episodes">2</b></span>
+              <input type="range" id="episodes" min="1" max="3" step="1" value="2" />
+            </label>
+            <label class="slider">
+              <span>Score cap <b id="v-maxScore">50</b></span>
+              <input type="range" id="maxScore" min="10" max="200" step="10" value="50" />
+            </label>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="seedModel" checked />
+            <span>Continue from saved model</span>
+          </label>
+          <div class="row">
+            <button class="btn primary" id="startBtn">Start training</button>
+            <button class="btn" id="stopBtn" disabled>Stop</button>
+            <button class="btn ghost" id="resetBtn">Reset</button>
+          </div>
+        </section>
+
+        <section class="stats">
+          <div><span>Generation</span><b id="s-gen">–</b></div>
+          <div><span>Champion pipes</span><b id="s-champion">–</b></div>
+          <div><span>Best this gen</span><b id="s-best">–</b></div>
+          <div><span>Population avg</span><b id="s-avg">–</b></div>
+          <div><span>Nodes</span><b id="s-nodes">–</b></div>
+          <div><span>Connections</span><b id="s-conns">–</b></div>
+        </section>
+
+        <section class="chart-wrap">
+          <div class="chart-head">
+            <span>Pipes cleared per generation</span>
+            <span class="chart-legend"><i class="best"></i>best <i class="avg"></i>avg</span>
+          </div>
+          <canvas id="chart" width="380" height="170"></canvas>
+        </section>
+
+        <p class="footnote">
+          Neuroevolution is not gradient descent: a population of networks is
+          scored, the fittest breed, and mutations add nodes and connections over
+          time. All of it runs locally in this tab.
+        </p>
+      </aside>
+    </main>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

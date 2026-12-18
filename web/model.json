@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "source": "flapper.dat",
+    "fitness": 1634.8499999999758,
+    "inputs": 3,
+    "outputs": 1,
+    "input_ids": [
+      -1,
+      -2,
+      -3
+    ],
+    "output_ids": [
+      0
+    ]
+  },
+  "nodes": [
+    {
+      "id": 0,
+      "bias": 1.9863110906089907,
+      "response": 1.0,
+      "activation": "sigmoid",
+      "activationScale": 5.0,
+      "aggregation": "sum"
+    },
+    {
+      "id": 163,
+      "bias": -1.7063971093574943,
+      "response": 1.0,
+      "activation": "sigmoid",
+      "activationScale": 5.0,
+      "aggregation": "sum"
+    }
+  ],
+  "connections": [
+    {
+      "from": -2,
+      "to": 0,
+      "weight": 0.5914140376422925
+    },
+    {
+      "from": -1,
+      "to": 163,
+      "weight": 1.5775579930222168
+    },
+    {
+      "from": 163,
+      "to": 0,
+      "weight": -0.37009040697978957
+    },
+    {
+      "from": -3,
+      "to": 0,
+      "weight": -0.6229411053511991
+    }
+  ]
+}
