@@ -50,9 +50,9 @@ This reads `flapper.dat` + `config1.txt` and writes `web/model.json`.
 ## Deploy to GitHub Pages
 
 The workflow in `.github/workflows/pages.yml` uploads the `web/` directory as a
-Pages artifact on every push to `gh-pages`.
+Pages artifact on every push to `main`.
 
-1. Push this branch to GitHub.
+1. Push to `main` on GitHub.
 2. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Run the workflow (push or **Actions → Deploy web build → Run workflow**).
 
